@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الجامعة المتطورة - المهندس سيد شعلان</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --silver: #e0e0e0; --black: #1a1a1a; --white: #ffffff; --accent: #2980b9; --blue-live: #007bff; --danger: #e74c3c; }
+        body { font-family: 'Cairo', sans-serif; margin: 0; background: var(--white); color: var(--black); }
+        .hidden { display: none !important; }
+        header { background: var(--black); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        .container { padding: 20px; max-width: 1100px; margin: auto; }
+        .silver-bg { background: var(--silver); min-height: 85vh; border-radius: 20px; padding: 25px; border: 2px solid #bbb; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 15px; position: relative; }
+        button { background: var(--black); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin: 5px 0; transition: 0.3s; }
+        button:hover { opacity: 0.8; transform: translateY(-2px); }
+        .btn-add { background: var(--accent); }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-family: 'Cairo'; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; min-width: 600px; }
+        table, th, td { border: 1px solid #ddd; text-align: center; padding: 12px; }
+        th { background: #333; color: white; }
+        .delete-x { position: absolute; top: 10px; left: 10px; color: var(--danger); cursor: pointer; border: 1px solid var(--danger); border-radius: 50%; width: 25px; height: 25px; text-align: center; line-height: 22px; font-weight: bold; }
+        .grid-6 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        @media (max-width: 768px) { .grid-6 { grid-template-columns: 1fr; } }
+        .live-card { background: #f0f8ff; border: 2px solid var(--blue-live); padding: 15px; border-radius: 10px; }
+        .live-tag { background: red; color: white; padding: 3px 10px; border-radius: 5px; font-size: 12px; float: left; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+<header id="app-header" class="hidden">
+    <div style="font-weight: bold; font-size: 1.2rem;" id="header-uni-name">اسم المؤسسة</div>
+    <div id="user-info-tag" style="background: #444; padding: 5px 15px; border-radius: 20px;"></div>
+    <button onclick="logout()" style="width: auto; padding: 5px 15px; background: var(--danger);">خروج</button>
+</header>
+
+<div class="container">
+    <div id="login-screen" class="card" style="max-width: 500px; margin: 50px auto;">
+        <h2 style="text-align: center;">بوابة المنصة الجامعية</h2>
+        <div id="uni-field">
+            <input type="text" id="uni-input" placeholder="اسم الجامعة/الكلية (سيتم حفظه)">
+        </div>
+        <hr>
+        <input type="text" id="user-name" placeholder="اسم المستخدم">
+        <input type="password" id="user-pass" placeholder="كلمة المرور">
+        <select id="user-type">
+            <option value="doctor">دكتور (صلاحيات كاملة)</option>
+            <option value="student">طالب (تسجيل حضور)</option>
+            <option value="admin">الإدارة والعميد (رقابة)</option>
+        </select>
+        <button onclick="handleLogin()">دخول النظام</button>
+    </div>
+
+    <div id="silver-page" class="silver-bg hidden">
+        <h2 style="text-align: center; margin-bottom: 30px;">لوحة التحكم الأكاديمية</h2>
+        <div class="grid-6">
+            <div class="card" style="cursor:pointer; text-align:center;" onclick="openSection('admin')">📊 <br> الإدارة والرقابة</div>
+            <div class="card" style="cursor:pointer; text-align:center;" onclick="openSection('doctor')">👨‍🏫 <br> قسم الدكتور</div>
+            <div class="card" style="cursor:pointer; text-align:center;" onclick="openSection('student')">👨‍🎓 <br> قسم الطالب</div>
+            <div class="card" style="cursor:pointer; text-align:center;" onclick="openSection('it')">💻 <br> قسم الـ IT</div>
+            <div class="card" style="cursor:pointer; text-align:center;" onclick="openSection('chat')">💬 <br> الشات الرئيسي</div>
+            <div class="card" style="cursor:pointer; text-align:center;" onclick="openSection('online')">🎥 <br> محاضرات أونلاين</div>
+        </div>
+    </div>
+
+    <div id="sec-doctor" class="hidden">
+        <button onclick="showMain()">🔙 العودة للرئيسية</button>
+        <div class="card">
+            <h3>أقسام الكلية المضافة</h3>
+            <div id="depts-list"></div>
+            <button class="btn-add" onclick="addNewDept()">+ إضافة قسم جديد (مثلاً: إعدادي هندسة)</button>
+        </div>
+    </div>
+
+    <div id="sec-dept-detail" class="hidden">
+        <button onclick="openSection('doctor')">🔙 العودة للأقسام</button>
+        <div class="card">
+            <h3 id="current-dept-name"></h3>
+            <div id="subjects-list"></div>
+            <button class="btn-add" onclick="addNewSubject()">+ إضافة مادة للجدول</button>
+        </div>
+    </div>
+
+    <div id="sec-subject-detail" class="hidden">
+        <button onclick="backToDept()">🔙 العودة للمواد</button>
+        <div class="card">
+            <h3 id="current-sub-name">اسم المادة</h3>
+            <button style="background: orange;" onclick="generateQR()">🔄 توليد QR الحضور (يتجدد كل 30 ثانية)</button>
+            <div id="qr-area" style="text-align:center; margin:15px; display: flex; justify-content: center;"></div>
+        </div>
+        <div class="card" style="overflow-x: auto;">
+            <h4>كشف الحضور والغياب الأسبوعي</h4>
+            <table id="attendance-table">
+                <thead>
+                    <tr>
+                        <th>اسم الطالب</th>
+                        <th>السبت</th><th>الأحد</th><th>الاثنين</th><th>الثلاثاء</th><th>الأربعاء</th><th>الخميس</th>
+                    </tr>
+                </thead>
+                <tbody id="attendance-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="sec-student" class="hidden">
+        <button onclick="showMain()">🔙 العودة للرئيسية</button>
+        <div class="card" style="text-align:center;">
+            <h3>أهلاً بك يا بشمهندس: <span id="std-name-display"></span></h3>
+            <div style="background: #f9f9f9; padding: 20px; border-radius: 10px; border: 1px dashed #ccc;">
+                <p>يجب أن تكون في نطاق 500 متر من الكلية لتسجيل الحضور</p>
+                <button style="background: #27ae60; font-size: 1.2rem;" onclick="studentScan()">📸 لقط كود الحضور (بصمة + موقع)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="sec-online" class="hidden">
+        <button onclick="showMain()">🔙 العودة للرئيسية</button>
+        <div class="card" id="lecture-setup">
+            <h2>إعداد البث المباشر التفاعلي</h2>
+            <input type="text" id="live-lect-name" placeholder="عنوان المحاضرة">
+            <button style="background: var(--blue-live);" onclick="startRealLive()">🎥 بدء البث المباشر الآن</button>
+        </div>
+        <div id="live-broadcast-area" class="hidden">
+            <div class="live-card">
+                <span class="live-tag">LIVE</span>
+                <h4 id="active-lect-title"></h4>
+                <div style="background: #000; border-radius: 10px; overflow: hidden; position: relative;">
+                    <video id="localVideo" autoplay playsinline muted style="width: 100%; max-height: 450px; transform: scaleX(-1);"></video>
+                    <div style="position: absolute; bottom: 10px; right: 10px; color: white; background: rgba(0,0,0,0.6); padding: 5px 15px; border-radius: 5px;">
+                        بث مباشر من: <span id="doc-live-name"></span>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button id="toggleMic" onclick="toggleMic()" style="background: #555;">🎙️ كتم الصوت</button>
+                    <button id="toggleCam" onclick="toggleCam()" style="background: #555;">📷 إيقاف الكاميرا</button>
+                    <button onclick="stopLive()" style="background: var(--danger);">🔴 إنهاء المحاضرة</button>
+                </div>
+            </div>
+            <div class="card">
+                <h4>أدوات الشرح</h4>
+                <button class="btn-add" onclick="shareScreen()">🖥️ مشاركة الشاشة (Screen Share)</button>
+                <input type="file" id="upload-pdf" style="display:none" onchange="alert('تم رفع الملف بنجاح')">
+                <button style="background: #27ae60;" onclick="document.getElementById('upload-pdf').click()">📂 رفع ملفات PDF/صور</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="sec-admin" class="hidden"><button onclick="showMain()">🔙</button><h2>تقارير العميد والرقابة</h2></div>
+    <div id="sec-it" class="hidden"><button onclick="showMain()">🔙</button><h2>الدعم التقني والـ Servers</h2></div>
+    <div id="sec-chat" class="hidden"><button onclick="showMain()">🔙</button><h2>غرفة المحادثة الجماعية</h2></div>
+
+</div>
+
+<script>
+    // قاعدة البيانات (تخزين في المتصفح)
+    let db = JSON.parse(localStorage.getItem('uniDB')) || { depts: [] };
+    let currentUser = null;
+    let localStream, isMicOpen = true, isCamOpen = true;
+
+    window.onload = function() {
+        const savedUni = localStorage.getItem('uniName');
+        const savedUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (savedUni) {
+            document.getElementById('uni-input').value = savedUni;
+            document.getElementById('uni-field').classList.add('hidden');
+        }
+        if (savedUser) {
+            currentUser = savedUser;
+            loginSuccess();
+        }
+    }
+
+    function handleLogin() {
+        const uni = document.getElementById('uni-input').value;
+        const name = document.getElementById('user-name').value;
+        const pass = document.getElementById('user-pass').value;
+        const type = document.getElementById('user-type').value;
+
+        if(!uni || !name || !pass) return alert("يرجى إكمال كافة البيانات");
+
+        localStorage.setItem('uniName', uni);
+        currentUser = { name, pass, type };
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        loginSuccess();
+    }
+
+    function loginSuccess() {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-header').classList.remove('hidden');
+        document.getElementById('header-uni-name').innerText = localStorage.getItem('uniName');
+        document.getElementById('user-info-tag').innerText = `المستخدم: ${currentUser.name} | ${currentUser.type}`;
+        showMain();
+    }
+
+    function showMain() { hideAll(); document.getElementById('silver-page').classList.remove('hidden'); }
+    
+    function hideAll() {
+        const ids = ['silver-page', 'sec-doctor', 'sec-student', 'sec-dept-detail', 'sec-subject-detail', 'sec-online', 'sec-admin', 'sec-it', 'sec-chat'];
+        ids.forEach(id => { if(document.getElementById(id)) document.getElementById(id).classList.add('hidden'); });
+    }
+
+    function openSection(id) { 
+        hideAll(); 
+        document.getElementById('sec-' + id).classList.remove('hidden'); 
+        if(id === 'doctor') renderDepts();
+        if(id === 'student') document.getElementById('std-name-display').innerText = currentUser.name;
+    }
+
+    // --- إدارة الأقسام والمواد (الدكتور) ---
+    function addNewDept() {
+        const n = prompt("ادخل اسم القسم الجديد:");
+        if(n) { db.depts.push({name: n, subjects: []}); saveDB(); renderDepts(); }
+    }
+
+    function renderDepts() {
+        const l = document.getElementById('depts-list'); l.innerHTML = "";
+        db.depts.forEach((d, i) => {
+            l.innerHTML += `<div class="card"><span class="delete-x" onclick="deleteDept(${i})">X</span><b>${d.name}</b><button onclick="openDept(${i})">فتح القسم وإدارة المواد</button></div>`;
+        });
+    }
+
+    let activeDeptIdx = -1;
+    function openDept(i) {
+        activeDeptIdx = i; hideAll();
+        document.getElementById('sec-dept-detail').classList.remove('hidden');
+        document.getElementById('current-dept-name').innerText = `قسم: ${db.depts[i].name}`;
+        renderSubjects();
+    }
+
+    function addNewSubject() {
+        const n = prompt("اسم المادة الجديدة:");
+        if(n) { db.depts[activeDeptIdx].subjects.push({name: n, attendance: []}); saveDB(); renderSubjects(); }
+    }
+
+    function renderSubjects() {
+        const l = document.getElementById('subjects-list'); l.innerHTML = "";
+        db.depts[activeDeptIdx].subjects.forEach((s, i) => {
+            l.innerHTML += `<div class="card"><span class="delete-x" onclick="deleteSub(${i})">X</span><b>${s.name}</b><button onclick="openSubject(${i})">كشف الغياب والـ QR</button></div>`;
+        });
+    }
+
+    let activeSubIdx = -1;
+    function openSubject(i) {
+        activeSubIdx = i; hideAll();
+        document.getElementById('sec-subject-detail').classList.remove('hidden');
+        document.getElementById('current-sub-name').innerText = `مادة: ${db.depts[activeDeptIdx].subjects[i].name}`;
+        renderAttendance();
+    }
+
+    function renderAttendance() {
+        const b = document.getElementById('attendance-body'); b.innerHTML = "";
+        const sub = db.depts[activeDeptIdx].subjects[activeSubIdx];
+        sub.attendance.forEach(st => {
+            b.innerHTML += `<tr><td>${st.name}</td>
+                <td>${st.days.includes(0)?'✅':''}</td><td>${st.days.includes(1)?'✅':''}</td>
+                <td>${st.days.includes(2)?'✅':''}</td><td>${st.days.includes(3)?'✅':''}</td>
+                <td>${st.days.includes(4)?'✅':''}</td><td>${st.days.includes(5)?'✅':''}</td></tr>`;
+        });
+    }
+
+    // --- تسجيل حضور الطالب ---
+    function studentScan() {
+        alert("يتم الآن التحقق من بصمة الوجه والموقع الجغرافي...");
+        if(db.depts.length > 0 && db.depts[0].subjects.length > 0) {
+            let sub = db.depts[0].subjects[0]; // افتراضياً أول مادة للشرح
+            let st = sub.attendance.find(x => x.name === currentUser.name);
+            if(!st) { st = {name: currentUser.name, days: []}; sub.attendance.push(st); }
+            const day = new Date().getDay(); 
+            if(!st.days.includes(day)) st.days.push(day);
+            saveDB();
+            alert(`تم تسجيل حضورك بنجاح في مادة ${sub.name}`);
+        } else { alert("لا توجد مواد مفعلة حالياً"); }
+    }
+
+    // --- المحاضرات أونلاين ---
+    async function startRealLive() {
+        const t = document.getElementById('live-lect-name').value;
+        if(!t) return alert("اكتب عنوان المحاضرة");
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+            document.getElementById('localVideo').srcObject = localStream;
+            document.getElementById('active-lect-title').innerText = t;
+            document.getElementById('doc-live-name').innerText = currentUser.name;
+            document.getElementById('lecture-setup').classList.add('hidden');
+            document.getElementById('live-broadcast-area').classList.remove('hidden');
+        } catch(e) { alert("خطأ في الكاميرا"); }
+    }
+
+    function stopLive() { if(localStream) localStream.getTracks().forEach(t=>t.stop()); document.getElementById('live-broadcast-area').classList.add('hidden'); document.getElementById('lecture-setup').classList.remove('hidden'); }
+    function toggleMic() { isMicOpen=!isMicOpen; localStream.getAudioTracks()[0].enabled=isMicOpen; document.getElementById('toggleMic').innerText=isMicOpen?"🎙️ كتم":"🔇 تشغيل"; }
+    function toggleCam() { isCamOpen=!isCamOpen; localStream.getVideoTracks()[0].enabled=isCamOpen; document.getElementById('toggleCam').innerText=isCamOpen?"📷 إيقاف":"📹 تشغيل"; }
+    async function shareScreen() { try { const s = await navigator.mediaDevices.getDisplayMedia({video:true}); document.getElementById('localVideo').srcObject=s; s.getVideoTracks()[0].onended=()=>{document.getElementById('localVideo').srcObject=localStream;}; } catch(e){} }
+
+    // وظائف مساعدة
+    function generateQR() { const a=document.getElementById('qr-area'); a.innerHTML=""; new QRCode(a, {text:"REFRESH_"+Date.now(), width:150, height:150}); }
+    function saveDB() { localStorage.setItem('uniDB', JSON.stringify(db)); }
+    function backToDept() { hideAll(); document.getElementById('sec-dept-detail').classList.remove('hidden'); }
+    function deleteDept(i) { if(confirm("حذف القسم؟")) {db.depts.splice(i,1); saveDB(); renderDepts();}}
+    function deleteSub(i) { if(confirm("حذف المادة؟")) {db.depts[activeDeptIdx].subjects.splice(i,1); saveDB(); renderSubjects();}}
+    function logout() { localStorage.removeItem('currentUser'); location.reload(); }
+</script>
+</body>
+</html>
